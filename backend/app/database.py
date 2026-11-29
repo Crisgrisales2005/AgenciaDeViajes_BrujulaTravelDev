@@ -1,6 +1,7 @@
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
 from app.config import settings
+from app.services.errors import BaseDeDatosNoDisponible
 
 client: AsyncIOMotorClient | None = None
 database: AsyncIOMotorDatabase | None = None
@@ -30,7 +31,7 @@ async def close_mongo_connection() -> None:
 def get_database() -> AsyncIOMotorDatabase:
     """Devuelve la base activa. Los repositorios la usan para cada consulta."""
     if database is None:
-        raise RuntimeError(
+        raise BaseDeDatosNoDisponible(
             "MongoDB no está conectado. Completa MONGO_URI y MONGO_DB_NAME en backend/.env."
         )
     return database

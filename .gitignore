@@ -16,6 +16,7 @@ __pycache__/
 dist/
 build/
 .pytest_cache/
+backend/tests/
 .mypy_cache/
 .ruff_cache/
 .coverage
