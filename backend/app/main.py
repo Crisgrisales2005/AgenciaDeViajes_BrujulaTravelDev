@@ -4,7 +4,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.controllers import health_router
+from app.controllers import (
+    busqueda_router,
+    destino_router,
+    guia_router,
+    health_router,
+    rag_router,
+    usuario_router,
+)
+from app.controllers.errores import registrar_manejadores
 from app.database import close_mongo_connection, connect_to_mongo
 
 
@@ -29,7 +37,13 @@ app.add_middleware(
     allow_headers=["Accept", "Content-Type"],
 )
 
+registrar_manejadores(app)
 app.include_router(health_router)
+app.include_router(destino_router)
+app.include_router(guia_router)
+app.include_router(busqueda_router)
+app.include_router(rag_router)
+app.include_router(usuario_router)
 
 
 if __name__ == "__main__":
