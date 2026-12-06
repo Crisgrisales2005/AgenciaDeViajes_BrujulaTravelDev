@@ -3,7 +3,7 @@ from typing import Any
 
 from bson import ObjectId
 
-from app.models.guia import DestinoGuia, Guia, GuiaConFotos, ImagenGuia
+from app.models.guia import DestinoGuia, FuenteGuia, Guia, GuiaConFotos, ImagenGuia
 from app.repository.guias import GuiaRepository
 from app.services.errors import RecursoNoEncontrado
 
@@ -29,6 +29,19 @@ def _imagen(datos: dict[str, Any]) -> ImagenGuia:
         miniatura=_texto(datos.get("miniatura_url") or datos.get("miniatura")),
         pie=_texto(datos.get("pie")),
         url=str(url) if url else None,
+        autor=datos.get("autor") or None,
+        licencia=datos.get("licencia") or None,
+    )
+
+
+def _fuente(datos: Any) -> FuenteGuia | None:
+    if not isinstance(datos, dict) or not datos.get("url"):
+        return None
+    return FuenteGuia(
+        nombre=_texto(datos.get("nombre")),
+        url=_texto(datos.get("url")),
+        licencia=_texto(datos.get("licencia")),
+        autor=datos.get("autor") or None,
     )
 
 
@@ -48,6 +61,7 @@ def vista(documento: dict[str, Any]) -> Guia:
             nombre=_texto(documento.get("destino_nombre")),
         ),
         imagenes=[_imagen(imagen) for imagen in imagenes],
+        fuente=_fuente(documento.get("fuente")),
     )
 
 
@@ -64,8 +78,12 @@ def resumen(documento: dict[str, Any]) -> GuiaConFotos:
     )
 
 
-async def listar() -> list[GuiaConFotos]:
-    documentos = await GuiaRepository.find_all(excluir=["contenido"])
+async def listar(skip: int = 0, limit: int = 100, con_imagenes: bool = False) -> list[GuiaConFotos]:
+    # con_imagenes: la pantalla de destinos solo necesita las guías que traen fotos.
+    filtro = {"imagenes.0": {"$exists": True}} if con_imagenes else None
+    documentos = await GuiaRepository.find_all(
+        filtro=filtro, skip=skip, limit=limit, excluir=["contenido"], orden=[("_id", 1)]
+    )
     return [resumen(documento) for documento in documentos]
 
 

@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 
 from app.services.errors import (
     BaseDeDatosNoDisponible,
+    Conflicto,
     ConsultaInvalida,
     IdentificadorInvalido,
     ProveedorNoDisponible,
@@ -40,4 +41,5 @@ def registrar_manejadores(app: FastAPI) -> None:
     _registrar(app, BaseDeDatosNoDisponible, 503, "base_de_datos_no_disponible")
     _registrar(app, IdentificadorInvalido, 422, "identificador_invalido")
     _registrar(app, ConsultaInvalida, 422, "consulta_invalida")
+    _registrar(app, Conflicto, 409, "conflicto")
     _registrar(app, ProveedorNoDisponible, 503, "proveedor_no_disponible")

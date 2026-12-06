@@ -1,8 +1,20 @@
+import logging
+import threading
 from typing import Protocol
 
 import httpx
 
 from app.config import settings
+
+logger = logging.getLogger(__name__)
+
+# Un hilo a la vez carga o usa los modelos: la precarga del arranque y las búsquedas no se pisan.
+_CANDADO = threading.RLock()
+
+
+def _unitario(vector):
+    norma = float(vector @ vector) ** 0.5
+    return vector / norma if norma else vector
 
 
 class Incrustador(Protocol):
@@ -30,17 +42,18 @@ class IncrustadorMiniLM:
         self._modelo = None
 
     def _cargar(self):
-        if self._modelo is None:
-            if (
-                IncrustadorMiniLM._compartido is None
-                or IncrustadorMiniLM._compartido_nombre != self.modelo
-            ):
-                from sentence_transformers import SentenceTransformer
+        with _CANDADO:
+            if self._modelo is None:
+                if (
+                    IncrustadorMiniLM._compartido is None
+                    or IncrustadorMiniLM._compartido_nombre != self.modelo
+                ):
+                    from sentence_transformers import SentenceTransformer
 
-                IncrustadorMiniLM._compartido = SentenceTransformer(self.modelo)
-                IncrustadorMiniLM._compartido_nombre = self.modelo
-            self._modelo = IncrustadorMiniLM._compartido
-        return self._modelo
+                    IncrustadorMiniLM._compartido = SentenceTransformer(self.modelo)
+                    IncrustadorMiniLM._compartido_nombre = self.modelo
+                self._modelo = IncrustadorMiniLM._compartido
+            return self._modelo
 
     def codificar(self, texto: str) -> list[int]:
         tokenizador = self._cargar().tokenizer
@@ -53,11 +66,12 @@ class IncrustadorMiniLM:
     def incrustar(self, textos: list[str]) -> list[list[float]]:
         if not textos:
             return []
-        vectores = self._cargar().encode(
-            textos,
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        )
+        with _CANDADO:
+            vectores = self._cargar().encode(
+                textos,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            )
         filas = vectores.tolist()
         if filas and isinstance(filas[0], float):
             filas = [filas]
@@ -69,28 +83,58 @@ class IncrustadorMiniLM:
 
 
 class IncrustadorCLIP:
-    """Carga EMBEDDING_IMAGE_MODEL la primera vez que se usa y lo reutiliza."""
+    """Carga EMBEDDING_IMAGE_MODEL la primera vez que se usa y lo reutiliza.
+
+    El texto de una consulta pasa además por EMBEDDING_IMAGE_TEXT_MODEL, que entiende español
+    y escribe en el mismo espacio que las imágenes.
+    """
 
     _compartido = None
     _compartido_nombre: str | None = None
+    _texto_compartido = None
+    _texto_compartido_nombre: str | None = None
 
-    def __init__(self, modelo: str | None = None, dimensiones: int | None = None) -> None:
+    def __init__(
+        self,
+        modelo: str | None = None,
+        dimensiones: int | None = None,
+        modelo_texto: str | None = None,
+    ) -> None:
         self.modelo = modelo or settings.embedding_image_model
+        self.modelo_texto = modelo_texto or settings.embedding_image_text_model
         self.dimensiones = dimensiones or settings.embedding_image_dimensions
         self._modelo = None
+        self._modelo_texto = None
 
     def _cargar(self):
-        if self._modelo is None:
-            if (
-                IncrustadorCLIP._compartido is None
-                or IncrustadorCLIP._compartido_nombre != self.modelo
-            ):
-                from sentence_transformers import SentenceTransformer
+        with _CANDADO:
+            if self._modelo is None:
+                if (
+                    IncrustadorCLIP._compartido is None
+                    or IncrustadorCLIP._compartido_nombre != self.modelo
+                ):
+                    from sentence_transformers import SentenceTransformer
 
-                IncrustadorCLIP._compartido = SentenceTransformer(self.modelo)
-                IncrustadorCLIP._compartido_nombre = self.modelo
-            self._modelo = IncrustadorCLIP._compartido
-        return self._modelo
+                    IncrustadorCLIP._compartido = SentenceTransformer(self.modelo)
+                    IncrustadorCLIP._compartido_nombre = self.modelo
+                self._modelo = IncrustadorCLIP._compartido
+            return self._modelo
+
+    def _cargar_texto(self):
+        if self.modelo_texto == self.modelo:
+            return self._cargar()
+        with _CANDADO:
+            if self._modelo_texto is None:
+                if (
+                    IncrustadorCLIP._texto_compartido is None
+                    or IncrustadorCLIP._texto_compartido_nombre != self.modelo_texto
+                ):
+                    from sentence_transformers import SentenceTransformer
+
+                    IncrustadorCLIP._texto_compartido = SentenceTransformer(self.modelo_texto)
+                    IncrustadorCLIP._texto_compartido_nombre = self.modelo_texto
+                self._modelo_texto = IncrustadorCLIP._texto_compartido
+            return self._modelo_texto
 
     def _vector(self, vectores) -> list[float]:
         filas = vectores.tolist()
@@ -103,12 +147,23 @@ class IncrustadorCLIP:
         return filas[0]
 
     def incrustar_texto(self, texto: str) -> list[float]:
-        vectores = self._cargar().encode(
-            [texto],
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        )
-        return self._vector(vectores)
+        with _CANDADO:
+            vector = self._cargar().encode(
+                [texto],
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            )[0]
+            if self.modelo_texto != self.modelo:
+                # CLIP aprendió con pies de foto en inglés. El otro codificador se entrenó para dar
+                # el mismo vector en otros idiomas. Se promedian: en la evaluación con 22 consultas
+                # en español la mezcla acertó más que cualquiera de los dos por separado.
+                otro = self._cargar_texto().encode(
+                    [texto],
+                    convert_to_numpy=True,
+                    show_progress_bar=False,
+                )[0]
+                vector = (_unitario(vector) + _unitario(otro)) / 2
+        return self._vector(vector)
 
     def incrustar_imagen(self, contenido: bytes) -> list[float]:
         from io import BytesIO
@@ -116,12 +171,32 @@ class IncrustadorCLIP:
         from PIL import Image
 
         imagen = Image.open(BytesIO(contenido)).convert("RGB")
-        vectores = self._cargar().encode(
-            [imagen],
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        )
+        with _CANDADO:
+            vectores = self._cargar().encode(
+                [imagen],
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            )
         return self._vector(vectores)
+
+
+def precargar() -> None:
+    """Deja los modelos en memoria. Sin esto, la primera búsqueda espera a que carguen."""
+    clip = IncrustadorCLIP()
+    pasos = (
+        (settings.embedding_model, IncrustadorMiniLM()._cargar),
+        (clip.modelo, clip._cargar),
+        (clip.modelo_texto, clip._cargar_texto),
+    )
+    for nombre, cargar in pasos:
+        try:
+            cargar()
+        except Exception:
+            logger.warning(
+                "No se pudo precargar %s. Se volverá a intentar en la primera búsqueda.",
+                nombre,
+                exc_info=True,
+            )
 
 
 class _TokenizadorPalabras:

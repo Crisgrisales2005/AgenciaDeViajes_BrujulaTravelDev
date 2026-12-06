@@ -19,7 +19,8 @@ class Descargador(Protocol):
 
 
 class DescargadorHttp:
-    _cabeceras = {"User-Agent": "BrujulaTravel/0.1 (proyecto educativo)"}
+    # Wikimedia responde 403 si el User-Agent no trae un enlace o contacto (política de robots).
+    _cabeceras = {"User-Agent": "BrujulaTravel/0.1 (proyecto educativo; https://www.mediawiki.org/wiki/API:Etiquette)"}
 
     def descargar(self, url: str) -> bytes:
         respuesta = httpx.get(url, timeout=30, follow_redirects=True, headers=self._cabeceras)

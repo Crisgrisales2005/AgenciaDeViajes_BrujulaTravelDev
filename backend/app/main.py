@@ -1,3 +1,4 @@
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -9,16 +10,24 @@ from app.controllers import (
     destino_router,
     guia_router,
     health_router,
+    incidente_router,
+    paquete_router,
     rag_router,
+    reporte_router,
+    resena_router,
+    reserva_router,
     usuario_router,
 )
 from app.controllers.errores import registrar_manejadores
 from app.database import close_mongo_connection, connect_to_mongo
+from app.services.embeddings import precargar
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await connect_to_mongo()
+    # En otro hilo: la API ya atiende mientras cargan los modelos de búsqueda (unos 20 s en CPU).
+    threading.Thread(target=precargar, name="precarga-modelos", daemon=True).start()
     yield
     await close_mongo_connection()
 
@@ -44,6 +53,11 @@ app.include_router(guia_router)
 app.include_router(busqueda_router)
 app.include_router(rag_router)
 app.include_router(usuario_router)
+app.include_router(paquete_router)
+app.include_router(reserva_router)
+app.include_router(resena_router)
+app.include_router(incidente_router)
+app.include_router(reporte_router)
 
 
 if __name__ == "__main__":
