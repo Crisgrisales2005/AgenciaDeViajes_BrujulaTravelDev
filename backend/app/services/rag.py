@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timezone
 from typing import Any
 
@@ -111,7 +112,7 @@ async def responder(
 ) -> RespuestaRag:
     pedido = normalizar(cuerpo)
     modelo = incrustador or IncrustadorMiniLM()
-    vectores = modelo.incrustar([pedido.pregunta])
+    vectores = await asyncio.to_thread(modelo.incrustar, [pedido.pregunta])
     if len(vectores) != 1:
         raise ValueError("El incrustador no devolvió el vector de la pregunta.")
     fragmentos = await ChunkRepository.buscar_similares(

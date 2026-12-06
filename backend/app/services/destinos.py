@@ -6,23 +6,23 @@ from app.services.errors import RecursoNoEncontrado
 
 
 def vista(documento: dict[str, Any]) -> Destino:
-    """La ciudad que pinta la interfaz es la región y, si no hay, el país."""
+    """Pasa el documento al modelo sin inventar campos: la región puede no existir."""
     ubicacion = documento.get("ubicacion") or {}
-    ciudad = str(ubicacion.get("region") or ubicacion.get("pais") or "")
     return Destino(
         id=str(documento.get("id") or ""),
         nombre=str(documento.get("nombre") or ""),
-        ciudad=ciudad,
         descripcion=str(documento.get("descripcion") or ""),
         ubicacion=UbicacionDestino(
             pais=str(ubicacion.get("pais") or ""),
             region=ubicacion.get("region"),
         ),
+        calificacion_promedio=documento.get("calificacion_promedio"),
+        total_resenas=documento.get("total_resenas"),
     )
 
 
-async def listar() -> list[Destino]:
-    documentos = await DestinoRepository.find_all()
+async def listar(skip: int = 0, limit: int = 100) -> list[Destino]:
+    documentos = await DestinoRepository.listar(skip=skip, limit=limit)
     return [vista(documento) for documento in documentos]
 
 

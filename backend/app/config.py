@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 384
     embedding_image_dimensions: int = 512
     embedding_image_model: str = "clip-ViT-B-32"
+    # Codificador de texto que acompaña a CLIP en texto → imagen. Igual a embedding_image_model lo apaga.
+    embedding_image_text_model: str = "clip-ViT-B-32-multilingual-v1"
     chunk_size: int = 256
     chunk_overlap: int = 50
     sentence_max: int = 5
@@ -61,12 +63,19 @@ class Settings(BaseSettings):
             return "development"
         return str(value).strip()
 
-    @field_validator("embedding_model", "embedding_image_model", "groq_model", mode="before")
+    @field_validator(
+        "embedding_model",
+        "embedding_image_model",
+        "embedding_image_text_model",
+        "groq_model",
+        mode="before",
+    )
     @classmethod
     def modelo_por_defecto(cls, value: str | None, info) -> str:
         defectos = {
             "embedding_model": "all-MiniLM-L6-v2",
             "embedding_image_model": "clip-ViT-B-32",
+            "embedding_image_text_model": "clip-ViT-B-32-multilingual-v1",
             "groq_model": "openai/gpt-oss-20b",
         }
         if value is None or str(value).strip() == "":

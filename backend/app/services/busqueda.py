@@ -1,3 +1,4 @@
+import asyncio
 from datetime import date, datetime, timezone
 from typing import Any
 
@@ -203,7 +204,8 @@ async def _resultados_de_imagenes(vector: list[float], limite: int) -> Respuesta
 
 
 async def _buscar_imagenes(pedido: Pedido) -> RespuestaBusqueda:
-    vector = IncrustadorCLIP().incrustar_texto(pedido.consulta)
+    # En otro hilo: codificar ocupa la CPU y, si el modelo aún está cargando, tarda segundos.
+    vector = await asyncio.to_thread(IncrustadorCLIP().incrustar_texto, pedido.consulta)
     return await _resultados_de_imagenes(vector, pedido.limite)
 
 
@@ -212,7 +214,7 @@ async def buscar_por_imagen(contenido: bytes) -> RespuestaBusqueda:
     if not contenido:
         raise ConsultaInvalida("La imagen no puede estar vacía.")
     try:
-        vector = IncrustadorCLIP().incrustar_imagen(contenido)
+        vector = await asyncio.to_thread(IncrustadorCLIP().incrustar_imagen, contenido)
     except Exception as error:
         raise ConsultaInvalida("No se pudo leer la imagen.") from error
     return await _resultados_de_imagenes(vector, 5)
@@ -234,7 +236,7 @@ async def buscar(
         return RespuestaBusqueda(resultados=_ordenar([_desde_guia(documento) for documento in documentos]))
 
     modelo = incrustador or IncrustadorMiniLM()
-    vectores = modelo.incrustar([pedido.consulta])
+    vectores = await asyncio.to_thread(modelo.incrustar, [pedido.consulta])
     if len(vectores) != 1:
         raise ValueError("El incrustador no devolvió el vector de la consulta.")
     documentos = await ChunkRepository.buscar_similares(

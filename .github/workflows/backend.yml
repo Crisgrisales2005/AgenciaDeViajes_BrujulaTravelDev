@@ -1,0 +1,35 @@
+# HU-DAT-005: instala las dependencias y ejecuta las pruebas en cada Pull Request hacia main.
+# Las pruebas usan una base en memoria (mongomock): no necesitan Atlas ni ningún secreto.
+name: Backend
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          # torch solo para CPU: la versión con CUDA pesa varios GB y las pruebas no cargan modelos.
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Pruebas
+        run: python -m pytest -q

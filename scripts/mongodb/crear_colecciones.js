@@ -62,9 +62,13 @@ crear("guias", { $jsonSchema: {
   bsonType: "object", required: ["titulo", "idioma", "fecha", "contenido", "destino_id", "destino_nombre"],
   properties: {
     titulo: str, idioma: lang, fecha: date, contenido: str, destino_id: oid, destino_nombre: str, etiquetas: tags,
+    // Origen del texto y su licencia (HU-DAT-002). Opcional para las guías escritas por el equipo.
+    fuente: { bsonType: "object", required: ["nombre", "url", "licencia"],
+      properties: { nombre: str, url: url, licencia: str, autor: { bsonType: "string" }, revision: { bsonType: ["int", "long"] } } },
     imagenes: { bsonType: "array", maxItems: 50, items: {
       bsonType: "object", required: ["imagen_id", "miniatura_url"],
-      properties: { imagen_id: oid, miniatura_url: url, url: url, tipo: { bsonType: "string" }, pie: { bsonType: "string" } } } },
+      properties: { imagen_id: oid, miniatura_url: url, url: url, tipo: { bsonType: "string" }, pie: { bsonType: "string" },
+        autor: { bsonType: "string" }, licencia: { bsonType: "string" } } } },
   } } });
 
 crear("chunks", { $jsonSchema: {
@@ -84,7 +88,8 @@ crear(CONFIG.COL_IMAGENES, { $and: [
   { $jsonSchema: {
     bsonType: "object", required: ["guia_id", "destino_id", "url", "estado", "fecha_ingesta"],
     properties: {
-      guia_id: oid, destino_id: oid, url: url, pie: { bsonType: "string" }, autor: { bsonType: "string" }, licencia: { bsonType: "string" },
+      guia_id: oid, destino_id: oid, url: url, miniatura_url: url, fuente_url: url,
+      pie: { bsonType: "string" }, autor: { bsonType: "string" }, licencia: { bsonType: "string" },
       estado: { enum: ["pendiente", "procesada", "error"] }, error_msg: { bsonType: "string" },
       embedding: { bsonType: "array", minItems: CONFIG.DIM_IMAGEN, maxItems: CONFIG.DIM_IMAGEN, items: { bsonType: ["double", "int", "long"] } },
       modelo: str, fecha_ingesta: date,
