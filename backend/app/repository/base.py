@@ -5,6 +5,7 @@ from bson import ObjectId
 from bson.errors import InvalidId
 
 from app.database import get_database
+from app.services.errors import IdentificadorInvalido
 
 
 def _valor_publico(value: Any) -> Any:
@@ -42,17 +43,25 @@ class BaseRepository:
         try:
             return ObjectId(document_id)
         except (InvalidId, TypeError) as error:
-            raise ValueError("El identificador no es un ObjectId válido.") from error
+            raise IdentificadorInvalido("El identificador no es un ObjectId válido.") from error
 
     @classmethod
-    async def find_all(cls, limit: int = 100) -> list[dict[str, Any]]:
-        cursor = cls.collection().find().limit(limit)
+    async def find_all(
+        cls,
+        *,
+        skip: int = 0,
+        limit: int = 100,
+        excluir: list[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        proyeccion = {campo: 0 for campo in excluir} if excluir else None
+        cursor = cls.collection().find({}, proyeccion).skip(skip).limit(limit)
         documents = await cursor.to_list(length=limit)
         return [documento_publico(document) for document in documents]
 
     @classmethod
     async def find_by_id(cls, document_id: str) -> dict[str, Any] | None:
-        document = await cls.collection().find_one({"_id": cls._id_valido(document_id)})
+        object_id = cls._id_valido(document_id)
+        document = await cls.collection().find_one({"_id": object_id})
         if document is None:
             return None
         return documento_publico(document)
