@@ -1,6 +1,12 @@
-"""Búsqueda texto → imagen: mezcla de codificadores y precarga. Ninguna prueba descarga un modelo."""
+"""Modelos de búsqueda: mezcla de codificadores en texto → imagen, precarga y carga desde la caché.
 
+Ninguna prueba descarga un modelo ni importa PyTorch.
+"""
+
+import sys
+import threading
 from io import BytesIO
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -8,11 +14,14 @@ from PIL import Image
 
 from app.config import settings
 from app.models.busqueda import ConsultaBusqueda
+from app.models.rag import ConsultaRag
+from app.repository.chunks import ChunkRepository
 from app.repository.guias import GuiaRepository
 from app.repository.imagenes import ImagenRepository
 from app.services import embeddings
 from app.services.busqueda import buscar
 from app.services.embeddings import IncrustadorCLIP, IncrustadorMiniLM, precargar
+from app.services.rag import SIN_INFORMACION_ES, responder
 from tests.conftest import correr
 
 
@@ -97,6 +106,75 @@ def test_el_modo_imagen_busca_con_el_vector_mezclado(modelos, monkeypatch: pytes
 
     assert recibido == {"vector": [0.5, 0.5], "limite": 2}
     assert [resultado.pie for resultado in respuesta.resultados] == ["Playa", "Letrero"]
+
+
+class _Incrustador:
+    def __init__(self) -> None:
+        self.hilos: list[threading.Thread] = []
+
+    def incrustar(self, textos: list[str]) -> list[list[float]]:
+        self.hilos.append(threading.current_thread())
+        return [[0.1, 0.2]]
+
+
+@pytest.fixture
+def sin_fragmentos(monkeypatch: pytest.MonkeyPatch) -> list:
+    vectores: list = []
+
+    async def similares(vector, limite, filtro):
+        vectores.append(vector)
+        return []
+
+    monkeypatch.setattr(ChunkRepository, "buscar_similares", similares)
+    return vectores
+
+
+def test_la_busqueda_semantica_calcula_el_vector_fuera_del_bucle_de_la_api(sin_fragmentos):
+    incrustador = _Incrustador()
+
+    respuesta = correr(buscar(ConsultaBusqueda(consulta="playa", modo="semantico"), incrustador))
+
+    assert respuesta.resultados == []
+    assert sin_fragmentos == [[0.1, 0.2]]
+    assert incrustador.hilos[0] is not threading.current_thread()
+
+
+def test_el_asistente_calcula_el_vector_fuera_del_bucle_de_la_api(sin_fragmentos):
+    incrustador = _Incrustador()
+
+    respuesta = correr(responder(ConsultaRag(pregunta="¿Cómo cambio un neumático?"), incrustador))
+
+    assert respuesta.respuesta == SIN_INFORMACION_ES
+    assert sin_fragmentos == [[0.1, 0.2]]
+    assert incrustador.hilos[0] is not threading.current_thread()
+
+
+def _libreria_falsa(monkeypatch: pytest.MonkeyPatch, en_cache: bool) -> list[dict]:
+    """Reemplaza sentence_transformers: la prueba no importa PyTorch ni toca la red."""
+    opciones_vistas: list[dict] = []
+
+    def fabrica(nombre, **opciones):
+        opciones_vistas.append(opciones)
+        if opciones.get("local_files_only") and not en_cache:
+            raise OSError("el modelo no está en la caché")
+        return f"modelo {nombre}"
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers", SimpleNamespace(SentenceTransformer=fabrica))
+    return opciones_vistas
+
+
+def test_abre_el_modelo_desde_la_cache_sin_consultar_a_hugging_face(monkeypatch: pytest.MonkeyPatch):
+    opciones_vistas = _libreria_falsa(monkeypatch, en_cache=True)
+
+    assert embeddings._abrir("clip") == "modelo clip"
+    assert opciones_vistas == [{"local_files_only": True}]
+
+
+def test_si_el_modelo_no_esta_en_la_cache_lo_descarga(monkeypatch: pytest.MonkeyPatch):
+    opciones_vistas = _libreria_falsa(monkeypatch, en_cache=False)
+
+    assert embeddings._abrir("clip") == "modelo clip"
+    assert opciones_vistas == [{"local_files_only": True}, {}]
 
 
 def test_la_precarga_sigue_aunque_un_modelo_falle(monkeypatch: pytest.MonkeyPatch, caplog):

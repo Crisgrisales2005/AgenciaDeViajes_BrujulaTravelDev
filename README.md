@@ -115,7 +115,7 @@ MONGO_DB_NAME=brujula_travel mongosh "$MONGO_URI" --file scripts/mongodb/crear_i
 
 ## Datos de prueba
 
-`python -m app.cargar_datos`, desde `backend/` y con el mismo `.env`, carga datos base coherentes: 10 destinos, 3 proveedores, 6 hoteles, 3 agentes, 5 usuarios, 5 paquetes, 9 reservas, 11 reseñas y 6 incidentes. Los datos están en `backend/app/datos_semilla.py`.
+`python -m app.cargar_datos`, desde `backend/` y con el mismo `.env`, carga datos base coherentes: 11 destinos, 3 proveedores, 6 hoteles, 3 agentes, 5 usuarios, 5 paquetes, 9 reservas, 11 reseñas y 6 incidentes. Los datos están en `backend/app/datos_semilla.py`.
 
 - Es repetible: busca cada documento por su clave natural (nombre, código, documento) o por un `_id` fijo derivado de su clave, y lo actualiza en lugar de duplicarlo. No borra nada.
 - Si un destino o un usuario ya existe, conserva su `_id`; el historial de consultas del usuario de demostración no se toca.
@@ -125,7 +125,7 @@ MONGO_DB_NAME=brujula_travel mongosh "$MONGO_URI" --file scripts/mongodb/crear_i
 
 ## Corpus de guías e imágenes
 
-`backend/app/corpus/` trae 185 guías (110 en inglés y 75 en español) y 60 imágenes de los 10 destinos. Junto con las 10 guías de prueba suman 195.
+`backend/app/corpus/` trae 189 guías (112 en inglés y 77 en español) y 66 imágenes de los 11 destinos. Junto con las 10 guías de prueba suman 199.
 
 - **Guías.** Cada una es una sección de un artículo de Wikivoyage (Understand/Comprender, Get in/Llegar, See/Ver, Eat/Comer…) de al menos 80 palabras. Tiene un solo destino, un solo idioma, etiquetas (la sección y el tipo de destino, con el mismo vocabulario en los dos idiomas) y la fecha de la última revisión del artículo. Guarda `fuente`: nombre, URL de la sección, licencia (CC BY-SA 4.0), autor ("Colaboradores de Wikivoyage") y número de revisión, que es la atribución que pide la licencia.
 - **Imágenes.** Son de Wikimedia Commons y se eligieron a mano, 6 por destino, solo con licencias libres (CC BY, CC BY-SA, CC0 o dominio público). Cada una guarda la URL (960 px), la miniatura (330 px), un pie en español, el autor, la licencia y la página de origen. Los archivos no se guardan en MongoDB.

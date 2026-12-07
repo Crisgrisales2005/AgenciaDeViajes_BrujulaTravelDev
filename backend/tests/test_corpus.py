@@ -37,6 +37,19 @@ def test_parte_el_articulo_en_secciones_utiles():
     assert resultado[1][2].endswith("Más comida.")  # un encabezado repetido se une
 
 
+def test_acepta_secciones_escritas_con_un_solo_igual():
+    relleno = " ".join(["palabra"] * 90)
+    extracto = f"\n= Entender =\nPoco.\n= Entrar =\n{relleno}\n= Ver =\n{relleno}\n=== Museo ===\nAbre a diario."
+
+    resultado = secciones(extracto, "es")  # así viene es:Ipiales
+
+    assert [(encabezado, etiqueta) for encabezado, etiqueta, _ in resultado] == [
+        ("Entrar", "transporte"),
+        ("Ver", "atracciones"),
+    ]
+    assert "Museo:\nAbre a diario." in resultado[1][2]  # el subtítulo no se confunde con una sección
+
+
 def test_nombres_y_licencias_cortos():
     assert nombre_corto("Cartagena (Colombia)") == "Cartagena"
     assert licencia_corta("https://creativecommons.org/licenses/by-sa/4.0/", "x") == "CC BY-SA 4.0"

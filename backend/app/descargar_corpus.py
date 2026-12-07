@@ -54,6 +54,9 @@ ARTICULOS = [
     ("Cali", "es", "Cali"),
     ("Leticia", "en", "Leticia"),
     ("Leticia", "es", "Leticia"),
+    # El santuario queda en Ipiales y no tiene artículo propio ("Las Lajas" en Wikivoyage es una playa de Panamá).
+    ("Santuario de Las Lajas", "en", "Ipiales"),
+    ("Santuario de Las Lajas", "es", "Ipiales"),
 ]
 
 # Encabezado de Wikivoyage -> etiqueta. Las secciones que no están aquí (Connect, Cope, Contacto...) se omiten.
@@ -65,7 +68,8 @@ ETIQUETA_SECCION = {
         "Stay healthy": "salud", "Go next": "excursiones",
     },
     "es": {
-        "Comprender": "historia", "Llegar": "transporte", "Desplazarse": "transporte", "Ver": "atracciones",
+        "Comprender": "historia", "Entender": "historia", "Llegar": "transporte", "Entrar": "transporte",
+        "Desplazarse": "transporte", "Ver": "atracciones",
         "Vea y haga": "atracciones", "Hacer": "actividades", "Aprender": "cultura", "Comprar": "compras",
         "Comer": "gastronomia", "Beber": "noche", "Beber y salir": "noche", "Dormir": "alojamiento",
         "Seguridad": "seguridad", "Salud": "salud", "Siguiente destino": "excursiones", "Alrededores": "excursiones",
@@ -80,6 +84,7 @@ ETIQUETAS_DESTINO = {
     "Parque Tayrona": ["caribe", "parque"], "San Andrés": ["caribe", "isla"], "Medellín": ["ciudad", "andina"],
     "Salento": ["pueblo", "cafe"], "Bogotá": ["ciudad", "andina"], "Villa de Leyva": ["pueblo", "andina"],
     "Cali": ["ciudad", "salsa"], "Leticia": ["selva", "amazonia"],
+    "Santuario de Las Lajas": ["santuario", "andina"],
 }
 
 # Imágenes elegidas a mano en Commons (las búsquedas automáticas traen fotos de otros lugares). Pie propio en español.
@@ -164,10 +169,20 @@ IMAGENES = {
         ("Vista de Puerto Nariño desde torre panorámica.JPG", "Puerto Nariño desde la torre panorámica"),
         ("Leticia 01.jpg", "Tres Fronteras, Leticia"),
     ],
+    "Santuario de Las Lajas": [
+        ("Santuario de Las Lajas, Ipiales, Colombia, 2015-07-21, DD 21-23 HDR.jpg",
+         "Santuario de Las Lajas sobre el cañón del río Guáitara"),
+        ("Santuario de Las Lajas, Ipiales, Colombia, 2015-07-21, DD 19.JPG", "Fachada del santuario desde el puente"),
+        ("Interior del Santuario de Las Lajas. Ipiales, Nariño..JPG", "Interior del santuario"),
+        ("Santuario lajas.JPG", "El santuario iluminado de noche"),
+        ("Santuario de Las Lajas, Ipiales, Colombia, 2015-07-21, DD 38-40 HDR.JPG", "Cascada junto al río Guáitara"),
+        ("Santuario de Las Lajas, Ipiales, Colombia, 2015-07-21, DD 08.JPG", "Placas de agradecimiento en el camino al santuario"),
+    ],
 }
 
 LICENCIA_LIBRE = re.compile(r"^(CC BY(-SA)? [\d.]+|CC0( 1\.0)?|Public domain)$", re.I)
-_ENCABEZADO_2 = re.compile(r"^== *([^=].*?) *==$", re.M)
+# Sección del artículo: == X ==. Algunos artículos (es:Ipiales) las escriben como = X =.
+_ENCABEZADO = re.compile(r"^={1,2} *([^=].*?) *={1,2}$", re.M)
 _ENCABEZADO_N = re.compile(r"^={3,} *(.*?) *={3,}$", re.M)
 
 
@@ -187,7 +202,7 @@ def secciones(extracto: str, idioma: str) -> list[tuple[str, str, str]]:
     La introducción cuenta como una sección más. Las que tienen menos de MINIMO_PALABRAS se omiten,
     y si un encabezado se repite sus textos se unen.
     """
-    partes = _ENCABEZADO_2.split(extracto)
+    partes = _ENCABEZADO.split(extracto)
     resultado: dict[str, tuple[str, str]] = {}
     candidatos = [(INTRODUCCION[idioma], partes[0])] + list(zip(partes[1::2], partes[2::2], strict=True))
     for encabezado, cuerpo in candidatos:
