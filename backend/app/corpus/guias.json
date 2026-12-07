@@ -3698,5 +3698,85 @@
    "autor": "Colaboradores de Wikivoyage",
    "revision": 241719
   }
+ },
+ {
+  "clave": "en:Ipiales:Get in",
+  "destino": "Santuario de Las Lajas",
+  "idioma": "en",
+  "titulo": "Ipiales: Get in",
+  "fecha": "2025-01-18",
+  "etiquetas": [
+   "transporte",
+   "santuario",
+   "andina"
+  ],
+  "contenido": "The bus station is a bit out of town, but there are collectivos the center.\nThere are frequent buses to Pasto (1h30 - COP$15,000) and Popayan. Collectivos will bring you to Rumichaca for the border crossing if you go to Ecuador. The border crossing is quite easy and straightforward. The Colombian DAS-office is on one site of the bridge and the Ecuadorian office in on walking distance on the other side. From there are collectivos to Tulcán (0.75$). Don't sell your dollars on the border, the exchange rate is bad.\nCars from Ipiales to the frontier leave from the bus terminal and cost COP$1,500. They let you at the Colombian immigration control. After the formalities in both police controls, a minivan in the Ecuadorian side will take you to Tulcán for US$0.75. You can choose to get off at the city center or at the bus terminal.",
+  "fuente": {
+   "nombre": "Wikivoyage (en)",
+   "url": "https://en.wikivoyage.org/wiki/Ipiales#Get_in",
+   "licencia": "CC BY-SA 4.0",
+   "autor": "Colaboradores de Wikivoyage",
+   "revision": 5008050
+  }
+ },
+ {
+  "clave": "en:Ipiales:See",
+  "destino": "Santuario de Las Lajas",
+  "idioma": "en",
+  "titulo": "Ipiales: See",
+  "fecha": "2025-01-18",
+  "etiquetas": [
+   "atracciones",
+   "santuario",
+   "andina"
+  ],
+  "contenido": "The colorful Saturday Market at the \"Plaza Los Mártires\", 10 minutes' walk from the town center.\n1 Sanctuary of Las Lajas (Sanctuario de las Lajas). Sanctuario de las Lajas is a cathedral spectacularly built on a bridge over the Guaitara River. Its construction lasted from 1916 to 1949 and was financed by local churchgoers. To get there, take a collectivo (COP$3'000 - 15 minutes) or a taxi (COP$9'000). Collectivos leave from 2 blocks east of the Cathedral. Definitely worth a visit, including the museum (COP$1500), but watch for \"Gringo pricing\" at the food stands overlooking the church; ask first. (updated Jan 2025)",
+  "fuente": {
+   "nombre": "Wikivoyage (en)",
+   "url": "https://en.wikivoyage.org/wiki/Ipiales#See",
+   "licencia": "CC BY-SA 4.0",
+   "autor": "Colaboradores de Wikivoyage",
+   "revision": 5008050
+  }
+ },
+ {
+  "clave": "es:Ipiales:Entrar",
+  "destino": "Santuario de Las Lajas",
+  "idioma": "es",
+  "titulo": "Ipiales: Entrar",
+  "fecha": "2026-05-07",
+  "etiquetas": [
+   "transporte",
+   "santuario",
+   "andina"
+  ],
+  "contenido": "La estación de autobuses está un poco alejada de la ciudad, pero hay colectivos en el centro.\nHay autobuses frecuentes a Pasto (1h30 - COP$15.000) y Popayán. Colectivos te llevarán a Rumichaca para cruzar la frontera si vas a Ecuador. El cruce de la frontera es bastante fácil y sencillo. La oficina colombiana del DAS está en un sitio del puente y la oficina ecuatoriana está a poca distancia del otro lado. De allí salen colectivos hasta Tulcán (0.75$). No vendan sus dólares en la frontera, el tipo de cambio es malo.\nLos autos de Ipiales a la frontera salen desde la terminal de buses y cuestan COP$1.500. Te dejan en el control migratorio colombiano. Luego de los trámites en ambos controles policiales, una minivan en el lado ecuatoriano te llevará a Tulcán por 0,75 dólares estadounidenses. Puedes optar por bajarte en el centro de la ciudad o en la terminal de autobuses.",
+  "fuente": {
+   "nombre": "Wikivoyage (es)",
+   "url": "https://es.wikivoyage.org/wiki/Ipiales#Entrar",
+   "licencia": "CC BY-SA 4.0",
+   "autor": "Colaboradores de Wikivoyage",
+   "revision": 252974
+  }
+ },
+ {
+  "clave": "es:Ipiales:Ver",
+  "destino": "Santuario de Las Lajas",
+  "idioma": "es",
+  "titulo": "Ipiales: Ver",
+  "fecha": "2026-05-07",
+  "etiquetas": [
+   "atracciones",
+   "santuario",
+   "andina"
+  ],
+  "contenido": "El colorido Mercado de los Sábados en la \"Plaza Los Mártires\", a 10 minutos a pie del centro del pueblo.\nSantuario de Las Lajas (Sanctuario de las Lajas). Santuario de las Lajas es una catedral espectacularmente construida sobre un puente sobre el río Guaitara. Su construcción duró de 1916 a 1949 y fue financiada por los feligreses locales. Para llegar, tomar un colectivo (COP$3'000 - 15 minutos) o un taxi (COP$9'000). Los colectivos salen desde 2 cuadras al este de la Catedral. Definitivamente vale la pena una visita, incluido el museo ($1500 COP), pero esté atento a los \"precios gringos\" en los puestos de comida con vista a la iglesia; pregunta primero. Santuario de Las Lajas en Wikipedia Direcciones OSM.",
+  "fuente": {
+   "nombre": "Wikivoyage (es)",
+   "url": "https://es.wikivoyage.org/wiki/Ipiales#Ver",
+   "licencia": "CC BY-SA 4.0",
+   "autor": "Colaboradores de Wikivoyage",
+   "revision": 252974
+  }
  }
 ]

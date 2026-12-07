@@ -17,6 +17,16 @@ def _unitario(vector):
     return vector / norma if norma else vector
 
 
+def _abrir(nombre: str):
+    """Abre el modelo desde la caché local. Solo consulta a Hugging Face si aún no está descargado."""
+    from sentence_transformers import SentenceTransformer
+
+    try:
+        return SentenceTransformer(nombre, local_files_only=True)
+    except Exception:
+        return SentenceTransformer(nombre)
+
+
 class Incrustador(Protocol):
     """Tokeniza e incrusta. Las pruebas pasan un doble que no descarga nada."""
 
@@ -48,9 +58,7 @@ class IncrustadorMiniLM:
                     IncrustadorMiniLM._compartido is None
                     or IncrustadorMiniLM._compartido_nombre != self.modelo
                 ):
-                    from sentence_transformers import SentenceTransformer
-
-                    IncrustadorMiniLM._compartido = SentenceTransformer(self.modelo)
+                    IncrustadorMiniLM._compartido = _abrir(self.modelo)
                     IncrustadorMiniLM._compartido_nombre = self.modelo
                 self._modelo = IncrustadorMiniLM._compartido
             return self._modelo
@@ -113,9 +121,7 @@ class IncrustadorCLIP:
                     IncrustadorCLIP._compartido is None
                     or IncrustadorCLIP._compartido_nombre != self.modelo
                 ):
-                    from sentence_transformers import SentenceTransformer
-
-                    IncrustadorCLIP._compartido = SentenceTransformer(self.modelo)
+                    IncrustadorCLIP._compartido = _abrir(self.modelo)
                     IncrustadorCLIP._compartido_nombre = self.modelo
                 self._modelo = IncrustadorCLIP._compartido
             return self._modelo
@@ -129,9 +135,7 @@ class IncrustadorCLIP:
                     IncrustadorCLIP._texto_compartido is None
                     or IncrustadorCLIP._texto_compartido_nombre != self.modelo_texto
                 ):
-                    from sentence_transformers import SentenceTransformer
-
-                    IncrustadorCLIP._texto_compartido = SentenceTransformer(self.modelo_texto)
+                    IncrustadorCLIP._texto_compartido = _abrir(self.modelo_texto)
                     IncrustadorCLIP._texto_compartido_nombre = self.modelo_texto
                 self._modelo_texto = IncrustadorCLIP._texto_compartido
             return self._modelo_texto
