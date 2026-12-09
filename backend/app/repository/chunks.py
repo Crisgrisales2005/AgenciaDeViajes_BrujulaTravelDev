@@ -1,3 +1,4 @@
+import math
 from typing import Any
 
 from bson import ObjectId
@@ -96,5 +97,46 @@ class ChunkRepository(BaseRepository):
         limite: int,
         filtro: dict[str, Any] | None,
     ) -> list[dict[str, Any]]:
+        if settings.vector_search_local:
+            return await cls._buscar_similares_local(vector, limite, filtro)
+
         cursor = cls.collection().aggregate(pipeline_vectorial(vector, limite, filtro))
         return await cursor.to_list(length=limite)
+
+    @classmethod
+    async def _buscar_similares_local(
+        cls,
+        vector: list[float],
+        limite: int,
+        filtro: dict[str, Any] | None,
+    ) -> list[dict[str, Any]]:
+        """Calcula cosine similarity en Python para MongoDB local sin Atlas Vector Search."""
+        norma_consulta = math.sqrt(math.fsum(valor * valor for valor in vector))
+        if norma_consulta == 0:
+            return []
+
+        cursor = cls.collection().find(
+            filtro or {},
+            {"embedding": 1, "chunk_texto": 1, "metadatos": 1, "doc_id": 1, "estrategia_chunking": 1},
+        )
+        documentos = await cursor.to_list(length=None)
+        resultados = []
+        for documento in documentos:
+            embedding = documento["embedding"]
+            if len(embedding) != len(vector):
+                raise ValueError("El embedding guardado tiene dimensiones distintas a la consulta.")
+            norma_embedding = math.sqrt(math.fsum(valor * valor for valor in embedding))
+            if norma_embedding == 0:
+                continue
+            coseno = math.fsum(a * b for a, b in zip(vector, embedding, strict=True))
+            puntaje = (coseno / (norma_consulta * norma_embedding) + 1) / 2
+            metadatos = dict(documento.get("metadatos") or {})
+            metadatos["doc_id"] = documento["doc_id"]
+            resultados.append(
+                {
+                    "puntaje": puntaje,
+                    "texto": documento["chunk_texto"],
+                    "metadatos": metadatos,
+                }
+            )
+        return sorted(resultados, key=lambda resultado: resultado["puntaje"], reverse=True)[:limite]

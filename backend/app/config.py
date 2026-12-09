@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     vector_similarity: str = "cosine"
     vector_index_chunks: str = "vector_chunks"
     vector_index_imagenes: str = "vector_imagenes"
+    vector_search_local: bool = False
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
     rag_umbral: float = 0.76
